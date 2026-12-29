@@ -3,9 +3,12 @@
 **Handoff date:** 29 December 2026  
 **Project root:** `C:\Users\Rohan\Documents\Default Project\portfolio`  
 **Current build:** **RRGZO — Since 2027**, interactive 3D neon-sign single page, Vercel-ready static site  
-**Last full verification:** 47 / 47 checks passed on 29 Dec 2026 (headless Chrome 159, static server rooted at `portfolio/`, zero console errors)
+**Last full verification:** 53 / 53 checks passed on 29 Dec 2026 (v2, headless Chrome 159, static server rooted at `portfolio/`, zero console errors)
+**Live URL:** https://rrgzo.vercel.app/ (GitHub `rrgonte/rrgzo` main → Vercel)
 
 > This file covers the RRGZO website only. The workspace root is a separate project, **Eraser Shove**; see [`../HANDOFF.md`](../HANDOFF.md). When deploying, **`portfolio/` is the website root — do not deploy the workspace root**.
+>
+> **Update — 29 Dec 2026 (v2, after first deploy):** live at `https://rrgzo.vercel.app/` (note: the GitHub repo was uploaded without `assets/` at first, so `/assets/*` returned 404 until `assets/` is uploaded). Per user request v2 removes the four corner ticks and every on-screen text except the small `RRGZO` wordmark top-left (no top meta, no `Live 3D` status, no tilt hint, no `Rot Y`/`Rot X` readout), and adds hidden looping background music from YouTube (`https://youtu.be/L8WQINcvUZk`, “ASAP ROCKY - HELICOPTER (INSTRUMENTAL)”) at 10% volume. The header is now absolutely positioned so the logo stays exactly at the viewport centre. **Sections below that mention corners, hints, status, meta or the readout describe v1; §14 is the current source of truth for those changes and the 53-check verification.**
 
 ---
 
@@ -438,4 +441,68 @@ Tooling missing:   node, npm/npx, vercel CLI, git, Vercel credentials
 
 ---
 
-*End of handoff. Keep §2 (deployment state/URL), §7 (verification), §9 (limitations) and §10 (next steps) current when the next milestone lands.*
+## 14. v2 Update (29 Dec 2026) — minimal screen + YouTube background music
+
+### 14.1 What changed
+
+| Area | v1 | v2 (current) |
+|---|---|---|
+| Corner ticks | `.corners` with 4 white L-shaped ticks | **Removed** from HTML and CSS |
+| Header right | `Interactive 3D sign / Since 2027` (`.top-meta`) | **Removed** |
+| Footer | `Live 3D` status, mouse/drag tilt hint, `Rot Y` / `Rot X` readout | **Entire `<footer>` removed** |
+| Visible text | Brand + meta + status + hint + readout | **Only `RRGZO`** (brand wordmark top-left, with its pulsing red dot) + the logo artwork |
+| Layout | Grid rows `auto / 1fr / auto`; header & footer in flow | Stage fills the viewport; `.hud` header is `position: absolute; top: 0; left/right: 0`; `.page` grid is one `minmax(0, 1fr)` row → logo exactly centred at `(vw/2, vh/2)` |
+| Background music | none | Hidden YouTube IFrame player (`.yt-audio` 1×1 px, `opacity: 0`, `pointer-events: none`, fixed bottom-right) playing video `L8WQINcvUZk` looped at **volume 10%** |
+| `script.js` guard | required `#rotY`, `#rotX` | requires only `#logo3d`, `#logoFace`, `#logoSheen`; readout + `has-interacted` logic deleted |
+| CSS tokens | `--muted`, `--faint`, `--line`, `--font-mono` | deleted (unused after HUD trim); kept `--black`, `--red`, `--red-hot`, `--white`, `--font-sans`, `--pad-x`, `--pad-y`, `--px`, `--py`, `--tilt` |
+| Keyframes | `scene-in`, `reflection-in`, `hud-top-in`, `hud-bottom-in`, `pulse`, `wheel` | `hud-bottom-in` and `wheel` deleted; `pulse` still drives `.brand-dot` |
+| Responsive rules | had bottom-HUD / meta / hint overrides | only logo sizing, brand size ≤520 px, `--pad-y` on short screens, reflection hidden ≤560 px height, phone tweaks |
+
+Files touched in v2: `portfolio/index.html`, `portfolio/style.css`, `portfolio/script.js`, `portfolio/README.md`, `portfolio/HANDOFF.md`. Assets, `vercel.json`, `deploy.cmd`, `.gitignore`, `.vercelignore` unchanged.
+
+### 14.2 Visible text contract
+
+`document.body.innerText.trim()` must equal `RRGZO`. Verified on desktop and all 9 responsive viewports. Removed DOM hooks: `#rotY`, `#rotX`, `#tiltHint`, `.corners`, `.corner`, `.top-meta`, `.foot-status`, `.foot-readout`, `.tilt-hint`, `.mouse`, `.readout`, `.status-dot`, `footer`.
+
+### 14.3 Background music implementation
+
+- **Video:** `L8WQINcvUZk` — “ASAP ROCKY - HELICOPTER (INSTRUMENTAL)” by Winiss Beats (157 s, verified via oEmbed and the live player).
+- **Host markup:** `<div class="yt-audio" aria-hidden="true"><div id="ytPlayer"></div></div>`.
+- **Player:** YouTube IFrame Player API (`https://www.youtube.com/iframe_api`), `YT.Player` with `width: 1`, `height: 1`, `videoId`, `playerVars`: `autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, loop: 1, playlist: <id>, modestbranding: 1, playsinline: 1, rel: 0` plus `origin: location.origin` only on `http(s):` (omitted on `file://`).
+- **Volume:** `ytPlayer.setVolume(10)` (YT scale 0–100); `ytPlayer.setLoop(true)` called on ready / level apply.
+- **Autoplay strategy in `script.js`:**
+  1. `onReady` → `applyMusicLevel()`, `startAudible()` (`unMute`, `setVolume(10)`, `playVideo()`).
+  2. `onStateChange(1)` clears the fallback timer.
+  3. If still not playing after 1000 ms (`!isPlaying()`, i.e. state not 1/3), `playMutedFallback()` calls `mute()` + `playVideo()` — muted autoplay is always allowed.
+  4. `nudgeAudible` is bound (capture, passive) to `pointerdown`, `mousedown`, `touchstart`, `click`, `keydown`: if muted → `unMute()`, force volume to 10, and `playVideo()` if not already playing. So a muted start becomes audible at 10% on the first click/tap/drag/key; where the browser permits audible autoplay it is already playing at 10%.
+- **Verification evidence:** real player under strict autoplay policy (`--autoplay-policy=document-user-activation-required`): before any gesture `state 1, volume 10, muted true` (fallback); after a real click `state 1, volume 10, muted false` with playback time advancing; loaded video id/title/duration confirmed from `infoDelivery` postMessages. A simulated blocked-autoplay fake `YT.Player` test confirmed the call sequence: `setVolume:10 → unMute → playVideo:BLOCKED(unmuted) → mute → playVideo:PLAYING(muted)` then click → `unMute`, final state `1 / muted false / volume 10`.
+- **Gotchas:** requires internet + YouTube availability; if the uploader removes the video or disables embedding, audio stops (the 3D page is unaffected). Console shows zero errors locally; YouTube is the only external request. On `file://` the iframe still loads and zero console errors were recorded.
+- **No on-screen audio controls** (the user asked for no extra text/UI); a mute/unmute affordance would be the first thing to add if requested.
+
+### 14.4 v2 verification — 53 / 53 passed
+
+Command: static server rooted at `portfolio/` on `http://127.0.0.1:8010/`, headless Chrome 159 on CDP `:9223` with `--autoplay-policy=document-user-activation-required`; ad-hoc script `C:\Users\Rohan\AppData\Local\Temp\opencode\rrgzo\verify_v2.py` (not checked in); log `verify_v2.log`. Screenshots: `v2-1440.png`, `v2-390x844.png`, `v2-844x390.png`, `v2-320x568.png` in the same temp folder.
+
+Key results:
+- Desktop 1440×900: visible text exactly `"RRGZO"`; no corners/old HUD nodes/footer; scene `544×273.3` at `(448, 313.36)` → centre `(720, 450)` exact; brand at `(44, 43.2)` 78.5×23.3; 26 layers + face loaded; DM Sans loaded; mask embedded; site resources all 200; no console errors.
+- Music (real YT player): iframe `youtube.com/embed/L8WQINcvUZk…enablejsapi=1`, rendered 1×1, wrapper `pointer-events: none; opacity: 0`; video id `L8WQINcvUZk`, title `ASAP ROCKY - HELICOPTER (INSTRUMENTAL)`, duration 157 s; pre-gesture `state 1 / volume 10 / muted true`; time 1.82 → 3.42 s; after click `state 1 / volume 10 / muted false` (t 14.91 s).
+- Mouse: upper-right → Y +28.14°, X +16.18°; lower-left → Y −27.65°, X −16.84°; sheen 6.92% ↔ 92.34%; reflection 0.28; idle sway resumed (Y 3.2°, X 1.11°); ArrowRight ×3 → Y +13.37°, X 0°.
+- Responsive matrix (all: no overflow, exact viewport, logo centred both axes, brand in viewport, text `RRGZO`, 0 `.corner`, no console errors): 1920×1080 (544), 1366×768 (544), 1280×720 (544), 1024×768 (440.3), 768×1024 (330.2), 390×844 (272), 360×640 (244.8), 320×568 (217.6, reflection shown weaker), 844×390 (287, reflection hidden). Centres: e.g. 1920×1080 → (960, 540), 390×844 → (195, 422), 844×390 → (422, 195).
+- Touch 390×844: 10 pointermoves, 0 pointercancel; drag right-up → Y +31.85°, X +5.11°; drag back lower-left → Y −26.91°, X −16.31°; no errors.
+- Reduced motion 1440×900: idle `(0,0,0)`; pointer clamped to Y 9.0°, X 5.07°; no drift 3.8 s later; no errors.
+- `file://`: 26 layers, mask, font, text `RRGZO`, YT iframe present, rotation Y +22.27°, zero console errors.
+- Blocked-autoplay simulation: muted fallback call sequence + unmute on real click at volume 10 (see §14.3).
+- `vercel.json` static checks + Vercel-ready files present.
+
+Not verified in v2: live Vercel build after re-uploading changed files; real phone audio (iOS Safari may require the tap gesture to unmute — the first tap/drag should trigger `nudgeAudible`); audible autoplay in normal non-headless browsers (policy differs per browser/profile; fallback covers it).
+
+### 14.5 Deployment state & how to update the live site
+
+- **Live URL:** https://rrgzo.vercel.app/ (Vercel project linked to GitHub `rrgonte/rrgzo`, branch `main`, repo root = site root, so **no** Root Directory change needed).
+- **Uploaded repo state at 29 Dec 2026:** root files only (`.gitignore`, `.vercelignore`, `HANDOFF.md`, `README.md`, `deploy.cmd`, `index.html`, `script.js`, `style.css`, `vercel.json`). **`assets/` was missing** — live checks showed `/assets/rrgzo-logo.png`, `/assets/rrgzo-logo-core.png`, `/assets/fonts/dm-sans-latin.woff2` returning **404**, while `/`, `/style.css`, `/script.js` returned 200 and `/index.html` → 308 `/` (cleanUrls working). The `assets/` folder must be uploaded preserving `assets/` and `assets/fonts/` paths.
+- **To publish v2:** upload the updated `index.html`, `style.css`, `script.js` (and `README.md` / `HANDOFF.md` if desired) to the repo root, commit → Vercel redeploys `main` automatically. Then check `/assets/*` return 200 and the page shows only the logo + `RRGZO`, no corner ticks, and plays music at 10% after the first click/tap/drag/key.
+- Once re-uploaded and verified live, update this section and §7/§14.4 with the live result.
+
+---
+
+*End of handoff. Keep §2 (deployment state/URL), §7 (verification), §9 (limitations) and §10 (next steps) current when the next milestone lands; §14 is the latest milestone (v2).*

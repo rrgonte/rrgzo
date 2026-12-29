@@ -3,20 +3,18 @@
    Turns the supplied neon logo into a real CSS 3D object: the artwork is the
    front face, and a stack of solid-core copies behind it forms the extruded
    sides. The whole object rotates toward the pointer with inertia.
+   Also streams the background music from YouTube at 10% volume, looped.
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  const page = document.getElementById("page");
   const logo3d = document.getElementById("logo3d");
   const face = document.getElementById("logoFace");
   const sheen = document.getElementById("logoSheen");
-  const rotYEl = document.getElementById("rotY");
-  const rotXEl = document.getElementById("rotX");
   const root = document.documentElement;
 
-  if (!page || !logo3d || !face || !sheen || !rotYEl || !rotXEl) return;
+  if (!logo3d || !face || !sheen) return;
 
   const CORE_SRC = "assets/rrgzo-logo-core.png";
 
@@ -75,7 +73,6 @@
     pointerX: 0,
     pointerY: 0,
     lastPointerAt: performance.now() - 6000, // start in gentle auto-sway
-    interacted: false,
   };
 
   const IDLE_BEFORE_SWAY = 3.2; // seconds
@@ -94,11 +91,6 @@
     state.pointerX = clamp(nx * POINTER_GAIN, -1, 1);
     state.pointerY = clamp(ny * POINTER_GAIN, -1, 1);
     state.lastPointerAt = performance.now();
-
-    if (!state.interacted) {
-      state.interacted = true;
-      page.classList.add("has-interacted");
-    }
   }
 
   window.addEventListener(
@@ -141,11 +133,6 @@
 
     event.preventDefault();
     state.lastPointerAt = performance.now();
-
-    if (!state.interacted) {
-      state.interacted = true;
-      page.classList.add("has-interacted");
-    }
   });
 
   /* ------------------------------------------------------------------------
@@ -154,14 +141,6 @@
 
   let lastFrame = performance.now();
   const startTime = lastFrame;
-  let lastRotY = null;
-  let lastRotX = null;
-
-  function formatAngle(value) {
-    const rounded = Math.round(value);
-    const sign = rounded < 0 ? "\u2212" : "+";
-    return `${sign}${String(Math.abs(rounded)).padStart(2, "0")}\u00B0`;
-  }
 
   function frame(now) {
     const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
@@ -204,18 +183,132 @@
     // The glint sweeps left ↔ right opposite the background-position offset.
     sheen.style.backgroundPosition = `${(50 - state.x * 49).toFixed(2)}% 50%`;
 
-    const roundedY = Math.round(rotY);
-    const roundedX = Math.round(rotX);
-
-    if (roundedY !== lastRotY || roundedX !== lastRotX) {
-      lastRotY = roundedY;
-      lastRotX = roundedX;
-      rotYEl.textContent = formatAngle(roundedY);
-      rotXEl.textContent = formatAngle(roundedX);
-    }
-
     requestAnimationFrame(frame);
   }
 
   requestAnimationFrame(frame);
+
+  /* ------------------------------------------------------------------------
+     Background music — YouTube IFrame Player API
+     Video: https://youtu.be/L8WQINcvUZk  ·  volume 10%  ·  looped.
+     Browsers block audible autoplay until the visitor interacts, so we:
+       1. try unmuted playback as soon as the player is ready,
+       2. if that is blocked, start a muted player after ~1s,
+       3. unmute + set 10% volume on the first click / tap / drag / key press.
+     ------------------------------------------------------------------------ */
+
+  const MUSIC_VIDEO_ID = "L8WQINcvUZk";
+  const MUSIC_VOLUME = 10; // percent (YT API uses 0–100)
+  const ytHost = document.getElementById("ytPlayer");
+  const AUDIO_GESTURES = ["pointerdown", "mousedown", "touchstart", "click", "keydown"];
+
+  let ytPlayer = null;
+  let ytReady = false;
+  let fallbackTimer = 0;
+
+  function isPlaying() {
+    if (!ytPlayer) return false;
+    try {
+      const s = ytPlayer.getPlayerState();
+      return s === 1 || s === 3; // playing or buffering
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function applyMusicLevel() {
+    if (!ytPlayer) return;
+    try {
+      ytPlayer.setVolume(MUSIC_VOLUME);
+      ytPlayer.setLoop(true);
+    } catch (_) {
+      /* player not ready yet */
+    }
+  }
+
+  function startAudible() {
+    if (!ytPlayer || !ytReady) return;
+    try {
+      ytPlayer.unMute();
+      applyMusicLevel();
+      ytPlayer.playVideo();
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  function playMutedFallback() {
+    if (!ytPlayer || !ytReady || isPlaying()) return;
+    try {
+      ytPlayer.mute();
+      ytPlayer.playVideo();
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  function nudgeAudible() {
+    if (!ytPlayer || !ytReady) return;
+    try {
+      if (ytPlayer.isMuted()) ytPlayer.unMute();
+      if (ytPlayer.getVolume() !== MUSIC_VOLUME) ytPlayer.setVolume(MUSIC_VOLUME);
+      if (!isPlaying()) ytPlayer.playVideo();
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  AUDIO_GESTURES.forEach((type) => {
+    window.addEventListener(type, nudgeAudible, { capture: true, passive: true });
+  });
+
+  window.onYouTubeIframeAPIReady = () => {
+    if (!ytHost || !window.YT || typeof window.YT.Player !== "function") return;
+
+    const playerVars = {
+      autoplay: 0,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
+      loop: 1,
+      playlist: MUSIC_VIDEO_ID,
+      modestbranding: 1,
+      playsinline: 1,
+      rel: 0,
+    };
+
+    // Only pass the origin on http(s); file:// pages have a null origin.
+    if (/^https?:$/.test(window.location.protocol)) {
+      playerVars.origin = window.location.origin;
+    }
+
+    ytPlayer = new window.YT.Player(ytHost, {
+      width: 1,
+      height: 1,
+      videoId: MUSIC_VIDEO_ID,
+      playerVars,
+      events: {
+        onReady(event) {
+          ytPlayer = event.target;
+          ytReady = true;
+          applyMusicLevel();
+          startAudible();
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = window.setTimeout(playMutedFallback, 1000);
+        },
+        onStateChange(event) {
+          // Real playback started (audible autoplay allowed) — no mute needed.
+          if (event.data === 1) window.clearTimeout(fallbackTimer);
+        },
+      },
+    });
+  };
+
+  if (ytHost) {
+    const apiTag = document.createElement("script");
+    apiTag.src = "https://www.youtube.com/iframe_api";
+    apiTag.async = true;
+    document.head.appendChild(apiTag);
+  }
 })();

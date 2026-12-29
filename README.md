@@ -2,6 +2,8 @@
 
 Interactive 3D neon-sign page built from the supplied RRGZO logo. Static site, zero build step, ready for Vercel.
 
+On screen: only the RRGZO neon logo (centred, pitch-black background) and the small `RRGZO` wordmark top-left. A hidden YouTube player streams **ASAP ROCKY – HELICOPTER (INSTRUMENTAL)** as looping background music at **10% volume**.
+
 ## Deploy on Vercel (get a `*.vercel.app` link)
 
 This folder (`portfolio/`) is the website root. **Deploy this folder, not the workspace root** — the workspace root belongs to the Eraser Shove game.
@@ -46,23 +48,24 @@ After deploying, open the project in the Vercel dashboard → **Settings → Dom
 
 ## Interaction
 
-- **Mouse:** move the cursor — the sign tilts toward it (up to 32° on Y, 23° on X) with eased follow-through. The live `Rot Y` / `Rot X` readout sits bottom-right.
+- **Mouse:** move the cursor — the sign tilts toward it (up to 32° on Y, 23° on X) with eased follow-through.
 - **Touch:** drag to tilt.
 - **Keyboard:** arrow keys nudge the rotation.
 - **Idle:** after ~3.2 s without input the sign drifts in a slow sway; any movement takes over again.
 - **Reduced motion:** `prefers-reduced-motion` disables the sway and limits tilt to ±9° / ±6°.
+- **Background music:** plays looped at 10% volume from the YouTube video `L8WQINcvUZk`. Browsers block audible autoplay before any interaction, so the site tries sound-on first, otherwise starts the player muted and unmutes at 10% on the first click, tap, drag or key press. Playback requires internet access to YouTube.
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| `index.html` | Page shell, HUD, logo stage, hint and readout. |
-| `style.css` | Pitch-black layout, perspective/3D layers, reflection, responsive rules, reduced motion. |
-| `script.js` | Builds the 26 extruded side layers, tracks pointer/touch/keyboard, eases rotation and drives the sheen + ambient light. |
+| `index.html` | Page shell: `RRGZO` wordmark, logo stage, hidden `#ytPlayer` audio host. |
+| `style.css` | Pitch-black layout, perspective/3D layers, reflection, hidden audio wrapper, responsive rules, reduced motion. |
+| `script.js` | Builds the 26 extruded side layers, tracks pointer/touch/keyboard, eases rotation, drives the sheen + ambient light, and runs the YouTube IFrame player at 10% volume. |
 | `vercel.json` | Vercel project config (static, clean URLs, cache + security headers). |
 | `deploy.cmd` | Windows shortcut that runs `npx vercel@latest --prod` from this folder. |
 | `assets/rrgzo-logo.png` | 848×426 transparent front face cut from the supplied 1024×1024 image (logo region only, corner watermark excluded, neon glow preserved). |
 | `assets/rrgzo-logo-core.png` | Solid neon strokes only (glow removed); stacked and deeply shaded along Z to create the extrusion. |
 | `assets/fonts/dm-sans-latin.woff2` | Local UI font (copied from the project's existing local webfont). |
 
-The sheen mask is embedded as a ~27 KB WebP data URI in `style.css`, so the page stays error-free when opened straight from disk. No network requests, build step, or runtime dependencies are required.
+The sheen mask is embedded as a ~27 KB WebP data URI in `style.css`, so the page stays error-free when opened straight from disk. The only network requests are to YouTube for the background music; no build step or runtime dependencies are required.

@@ -16,23 +16,11 @@
   <div class="page" id="page">
     <div class="ambient" aria-hidden="true"></div>
 
-    <div class="corners" aria-hidden="true">
-      <span class="corner corner--tl"></span>
-      <span class="corner corner--tr"></span>
-      <span class="corner corner--bl"></span>
-      <span class="corner corner--br"></span>
-    </div>
-
     <header class="hud hud--top">
       <a class="brand" href="#" aria-label="RRGZO — back to top">
         <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-name">RRGZO</span>
       </a>
-      <p class="top-meta">
-        <span class="top-meta__long">Interactive 3D sign</span>
-        <span class="top-meta__sep" aria-hidden="true">/</span>
-        <span>Since 2027</span>
-      </p>
     </header>
 
     <main class="stage">
@@ -46,31 +34,12 @@
         <div class="logo-reflection" id="logoReflection" aria-hidden="true"></div>
       </div>
     </main>
-
-    <footer class="hud hud--bottom">
-      <p class="foot-item foot-status">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>Live 3D</span>
-      </p>
-
-      <p class="tilt-hint" id="tiltHint">
-        <span class="mouse" aria-hidden="true"><span class="mouse-wheel"></span></span>
-        <span class="hint-mouse">Move your cursor to tilt the sign</span>
-        <span class="hint-touch">Drag to tilt the sign</span>
-      </p>
-
-      <p class="foot-item foot-readout" aria-hidden="true">
-        <span class="readout"><span class="readout-key">Rot Y</span><b id="rotY">+00°</b></span>
-        <span class="readout"><span class="readout-key">Rot X</span><b id="rotX">+00°</b></span>
-      </p>
-    </footer>
   </div>
 
-  <noscript>
-    <style>
-      .tilt-hint, .foot-readout { display: none !important; }
-    </style>
-  </noscript>
+  <!-- Background music: YouTube IFrame player, hidden visually, 10% volume. -->
+  <div class="yt-audio" aria-hidden="true">
+    <div id="ytPlayer"></div>
+  </div>
 
   <script src="script.js"></script>
 </body>
