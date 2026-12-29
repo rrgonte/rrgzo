@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="RRGZO — Since 2027. A glowing red neon sign rendered in 3D that turns with your cursor.">
+  <title>RRGZO — Since 2027</title>
+  <link rel="icon" type="image/png" href="assets/rrgzo-logo.png">
+  <link rel="preload" href="assets/rrgzo-logo.png" as="image" type="image/png">
+  <link rel="preload" href="assets/rrgzo-logo-core.png" as="image" type="image/png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page" id="page">
+    <div class="ambient" aria-hidden="true"></div>
+
+    <div class="corners" aria-hidden="true">
+      <span class="corner corner--tl"></span>
+      <span class="corner corner--tr"></span>
+      <span class="corner corner--bl"></span>
+      <span class="corner corner--br"></span>
+    </div>
+
+    <header class="hud hud--top">
+      <a class="brand" href="#" aria-label="RRGZO — back to top">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">RRGZO</span>
+      </a>
+      <p class="top-meta">
+        <span class="top-meta__long">Interactive 3D sign</span>
+        <span class="top-meta__sep" aria-hidden="true">/</span>
+        <span>Since 2027</span>
+      </p>
+    </header>
+
+    <main class="stage">
+      <div class="logo-scene" id="logoScene">
+        <div class="logo-stage">
+          <div class="logo-3d" id="logo3d" role="img" aria-label="RRGZO — Since 2027. A glowing red neon globe logo.">
+            <img class="logo-face" id="logoFace" src="assets/rrgzo-logo.png" width="848" height="426" alt="" draggable="false" decoding="async">
+            <span class="logo-sheen" id="logoSheen" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="logo-reflection" id="logoReflection" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <footer class="hud hud--bottom">
+      <p class="foot-item foot-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Live 3D</span>
+      </p>
+
+      <p class="tilt-hint" id="tiltHint">
+        <span class="mouse" aria-hidden="true"><span class="mouse-wheel"></span></span>
+        <span class="hint-mouse">Move your cursor to tilt the sign</span>
+        <span class="hint-touch">Drag to tilt the sign</span>
+      </p>
+
+      <p class="foot-item foot-readout" aria-hidden="true">
+        <span class="readout"><span class="readout-key">Rot Y</span><b id="rotY">+00°</b></span>
+        <span class="readout"><span class="readout-key">Rot X</span><b id="rotX">+00°</b></span>
+      </p>
+    </footer>
+  </div>
+
+  <noscript>
+    <style>
+      .tilt-hint, .foot-readout { display: none !important; }
+    </style>
+  </noscript>
+
+  <script src="script.js"></script>
+</body>
+</html>
