@@ -1,0 +1,6 @@
+# Local-only files — never upload these to Vercel
+README.md
+deploy.cmd
+.gitignore
+.vercelignore
+.vercel

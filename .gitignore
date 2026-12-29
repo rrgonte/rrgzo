@@ -1,0 +1,6 @@
+# Vercel CLI local state
+.vercel
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
